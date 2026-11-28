@@ -1,11 +1,13 @@
 import { config } from "./config.ts";
 
+export type Completion = { text: string; inputTokens: number; outputTokens: number };
+
 /**
  * One function, two backends:
  *  - anthropic: native Messages API (default)
  *  - openai:    any OpenAI-compatible /chat/completions endpoint (e.g. vLLM on RunPod)
  */
-export async function complete(system: string, user: string): Promise<string> {
+export async function complete(system: string, user: string): Promise<Completion> {
   const { provider, model, maxTokens } = config.llm;
 
   if (provider === "anthropic") {
@@ -22,7 +24,11 @@ export async function complete(system: string, user: string): Promise<string> {
     });
     const data: any = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`Anthropic API ${res.status}: ${data?.error?.message ?? "unknown error"}`);
-    return (data.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+    return {
+      text: (data.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""),
+      inputTokens: data.usage?.input_tokens ?? 0,
+      outputTokens: data.usage?.output_tokens ?? 0,
+    };
   }
 
   const base = (config.llm.baseUrl || "https://api.openai.com/v1").replace(/\/$/, "");
@@ -41,5 +47,13 @@ export async function complete(system: string, user: string): Promise<string> {
   });
   const data: any = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`LLM API ${res.status}: ${data?.error?.message ?? "unknown error"}`);
-  return data.choices?.[0]?.message?.content ?? "";
+  return {
+    text: data.choices?.[0]?.message?.content ?? "",
+    inputTokens: data.usage?.prompt_tokens ?? 0,
+    outputTokens: data.usage?.completion_tokens ?? 0,
+  };
+}
+
+export function estimateCost(inputTokens: number, outputTokens: number) {
+  return (inputTokens * config.llm.priceIn + outputTokens * config.llm.priceOut) / 1_000_000;
 }

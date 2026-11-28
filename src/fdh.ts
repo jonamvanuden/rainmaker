@@ -31,6 +31,8 @@ async function call(path: string, init: RequestInit = {}) {
       ...(init.headers ?? {}),
     },
     signal: AbortSignal.timeout(60000),
+  }).catch((e) => {
+    throw new Error(`Can't reach FireDontHire at ${config.fdhUrl} (${e?.cause?.code ?? e.message})`);
   });
   if (res.status === 204) return null;
   const data: any = await res.json().catch(() => ({}));
@@ -38,7 +40,15 @@ async function call(path: string, init: RequestInit = {}) {
   return data;
 }
 
+export type SiteStatus = {
+  backlog: { shaping: number; inbox: number };
+  awaitingApproval: { id: number; title: string; editUrl: string; updatedAt: string }[];
+  posts: Record<string, { status: string; url: string; tweetUrl: string | null }>;
+};
+
 export const fdh = {
+  status: (postIds: (string | number)[] = []): Promise<SiteStatus> =>
+    call(`/api/agent/status?posts=${encodeURIComponent(postIds.join(","))}`),
   claim: (): Promise<Idea | null> => call("/api/agent/claim", { method: "POST" }),
   release: (id: Idea["id"], error: string) =>
     call("/api/agent/release", { method: "POST", body: JSON.stringify({ id, error }) }),

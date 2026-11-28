@@ -20,8 +20,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Smoke test (parser + module loading)
+      - name: Install dependencies
+        run: npm install --omit=dev --no-audit --no-fund
+
+      - name: Tests
         run: node --test test/*.test.ts
+
+      - name: Module smoke test
+        run: node -e "import('./src/server.ts').then(()=>console.log('modules load'))"
 
       - name: Upload to server
         env:
@@ -43,7 +49,7 @@ jobs:
             -e "ssh -i ~/.ssh/id_deploy" \
             ./ "$SSH_USER@$SSH_HOST:/srv/rainmaker/"
 
-      - name: Install timer
+      - name: Install & restart service
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER || 'root' }}

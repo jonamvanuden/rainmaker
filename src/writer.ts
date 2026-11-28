@@ -97,17 +97,31 @@ export function parseArticle(raw: string, ctx: SiteContext): Article {
   return { title, excerpt, category, tags, tweet, markdown, words };
 }
 
-export async function writeArticle(idea: Idea, ctx: SiteContext): Promise<Article> {
+export type WriteResult = { article: Article; inputTokens: number; outputTokens: number };
+
+export async function writeArticle(
+  idea: Idea,
+  ctx: SiteContext,
+  log: (msg: string) => void = console.log
+): Promise<WriteResult> {
   const { system, user } = buildPrompts(idea, ctx);
+  let inputTokens = 0;
+  let outputTokens = 0;
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await complete(system, user);
+    log(`LLM call (attempt ${attempt})…`);
+    const res = await complete(system, user);
+    inputTokens += res.inputTokens;
+    outputTokens += res.outputTokens;
+    log(`LLM answered: ${res.inputTokens} in / ${res.outputTokens} out tokens`);
     try {
-      return parseArticle(raw, ctx);
+      return { article: parseArticle(res.text, ctx), inputTokens, outputTokens };
     } catch (e) {
       lastError = e;
-      console.warn(`Attempt ${attempt}: ${e instanceof Error ? e.message : e}`);
+      log(`Attempt ${attempt} rejected: ${e instanceof Error ? e.message : e}`);
     }
   }
-  throw lastError;
+  const err = lastError instanceof Error ? lastError : new Error(String(lastError));
+  (err as any).usage = { inputTokens, outputTokens };
+  throw err;
 }

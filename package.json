@@ -1,16 +1,21 @@
 {
   "name": "rainmaker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "FireDontHire writer agent: backlog idea → article in house style → draft for approval",
+  "description": "FireDontHire writer agent with dashboard: backlog idea \u2192 article in house style \u2192 draft for approval",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "node src/index.ts",
-    "dry": "node src/index.ts --dry-run",
-    "check": "node src/index.ts --check",
+    "start": "node src/index.ts serve",
+    "run-once": "node src/index.ts run",
+    "dry": "node src/index.ts dry-run",
+    "check": "node src/index.ts check",
+    "migrate": "node src/index.ts migrate",
     "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
   }
 }
