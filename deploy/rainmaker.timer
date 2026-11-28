@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Rainmaker on weekday mornings (Berlin time)
+
+[Timer]
+# Mon–Fri 07:40 Europe/Berlin. Change here, then: systemctl daemon-reload
+OnCalendar=Mon..Fri *-*-* 07:40:00 Europe/Berlin
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
